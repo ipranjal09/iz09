@@ -1,72 +1,738 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iz09 / Face studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101114;color:#f6f6f2;font:15px Arial,sans-serif}main{width:min(1140px,94%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header,footer{padding:22px 0;border-bottom:1px solid #38393c}b{font:bold 32px monospace;letter-spacing:-3px}small,footer,label{font:12px monospace;letter-spacing:1px;color:#b6bac1}i{color:#ff6930;font-style:normal}section{display:grid;grid-template-columns:1.15fr 1fr;gap:5%;align-items:center;margin:36px 0}article{background:#191b20;border:1px solid #34363a;border-radius:24px;padding:6%;background-image:radial-gradient(#30323a 1px,transparent 1px);background-size:14px 14px}figure{background:#ff692a;padding:7% 6% 4%;border-radius:28px;margin:20px auto 28px;box-shadow:0 7px #ae3d16,0 18px 30px #0007;max-width:465px}canvas{width:100%;display:block;image-rendering:pixelated;border:12px solid #181921;border-radius:18px;background:black;box-shadow:0 2px 1px #ffab79}figcaption{color:#172139;font: bold 17px monospace;margin-top:4%;display:flex;justify-content:space-between;align-items:center}button,select{font:inherit;color:inherit;background:#22242a;border:1px solid #373a41;padding:13px;border-radius:10px;cursor:pointer}button:hover,select:hover{border-color:#ff804a}button[aria-pressed=true],#play{background:#ff7139;color:#151515;border-color:#ff7139}#pet{background:#152340;border:0;border-radius:30px;color:white;font:12px monospace;padding:10px 20px}h1{font-size:clamp(36px,4vw,60px);margin:10px 0;letter-spacing:-2px}p{color:#c5c6cc;min-height:38px;line-height:1.5}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#grid button{text-align:left;min-height:59px;font-weight:600}button span{display:block;opacity:.7;font:11px monospace;margin-bottom:5px}footer{border-top:1px solid #38393c;border-bottom:0}#mode{color:#adf593}input{accent-color:#ff7139;vertical-align:middle}@media(max-width:820px){section{grid-template-columns:1fr;gap:24px}#grid button{padding:9px;font-size:13px}}
+#pet{touch-action:none;user-select:none;-webkit-user-select:none;min-height:44px}#pet:active{transform:translateY(2px)}#help{font:13px/1.6 monospace;margin-bottom:8px}#toggle{padding:9px 14px}button{touch-action:manipulation}@media(max-width:470px){.row{gap:5px}.row button{padding:11px 9px}#grid button{padding:6px;font-size:12px}article{padding:4%}section{margin:16px 0}}
 </style>
-<main><header><b>iz09 <i>⁄</i> <span style="font:16px Arial;letter-spacing:0">Face studio</span></b><small>DESIGN D &nbsp; / &nbsp; 1.1.0 PREVIEW</small></header>
-<section><article><div class="row"><small id="mode">● LIVE</small><small>128 × 64 &nbsp; / &nbsp; 1 BIT</small></div>
-<figure><canvas width="128" height="64" id="screen1" aria-label="Animated OLED face"></canvas><figcaption>iz09 <button id="pet">PET ●</button>ip09</figcaption></figure>
-<div class="row"><button id="boot">↻ Boot</button><button id="pause">Pause</button><button id="play">Play all →</button></div></article>
+<main><header><b>iz09 <i>⁄</i> <span style="font:16px Arial;letter-spacing:0">Face studio</span></b><small>LIVING EXPRESSIONS &nbsp; / &nbsp; 1.1.0</small></header>
+<section><article><div class="row"><small id="mode">AUTO</small><small>128 × 64 &nbsp; / &nbsp; 1 BIT</small></div>
+<figure><canvas width="128" height="64" id="screen1" aria-label="Animated OLED face"></canvas><figcaption>iz09 <button id="pet">PET</button>ip09</figcaption></figure>
+<div class="row"><button id="boot">Boot</button><button id="pause">Pause</button><button id="play">Play all</button></div><p id="help"></p><button id="toggle">Auto</button></article>
 <div><small id="counter"></small><h1 id="name1" aria-live="polite"></h1><p id="hint"></p><div id="grid"></div></div></section>
-<footer><label>BRIGHTNESS <input id="light" type="range" min="20" max="100" value="100"></label><label>SPEED <select id="speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select></label><span>← → Browse &nbsp; · &nbsp; Space to pet</span></footer></main>
+<footer><label>BRIGHTNESS <input id="light" type="range" min="20" max="100" value="100"></label><label>SPEED <select id="speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select></label><span>Arrows to browse · Space to press</span></footer></main>
 <script>
 const el=id=>document.getElementById(id), c=el('screen1'),ctx=c.getContext('2d'),buf=ctx.createImageData(128,64);
-const names='Normal Happy Angry Sad Sleepy Curious Excited Love Confused Offline Sleeping Suspicious Shocked Crying Loading'.split(' ');
+const names='Normal Happy Angry Sad Sleepy Curious Excited Love Confused Dead Sleeping Suspicious Shocked Crying Loading'.split(' ');
 const notes=['Quiet glances and soft blinks. Press PET for a smile.','A curved smile and three tiny cheek marks.','Low brows and a tight frown.','Drooping eyes and a single falling tear.','Heavy eyelids fight to stay open.','One eye grows as the other narrows.','Bouncing eyes, a wide grin and sparks.','Two pulsing hearts.','A raised brow and a floating question mark.','Crossed eyes with a brief signal glitch.','Slow breathing and drifting Zs.','A sideways glance under narrowed brows.','Round eyes and a small open mouth.','Streaming tears and a trembling frown.','Two rotating dotted rings.'];
-let id=0,t=0,start=0,prev=0,auto=false,paused=false,boot=false,petBack=-1,look=0,goal=0,nextLook=0,nextBlink=1900,blend=1,old=null;
-const S=Math.sin,C=Math.cos,pi=Math.PI;
-function dot(x,y,v=255){x=Math.round(x);y=Math.round(y);if(x<0||x>=128||y<0||y>=64)return;let k=(128*y+x)*4;buf.data[k]=buf.data[k+1]=buf.data[k+2]=v;buf.data[k+3]=255}
-function box(x,y,w,h,r=0,v=255){w=Math.round(w);h=Math.round(h);r=Math.min(r,w/2,h/2);for(let j=0;j<h;j++)for(let i=0;i<w;i++){let a=Math.max(0,Math.abs(i+.5-w/2)-w/2+r),b=Math.max(0,Math.abs(j+.5-h/2)-h/2+r);if(a*a+b*b<=r*r)dot(x-w/2+i,y-h/2+j,v)}}
-function line(x,y,X,Y,d=2){let n=Math.max(1,Math.ceil(Math.hypot(X-x,Y-y)));for(let i=0;i<=n;i++)box(x+(X-x)*i/n,y+(Y-y)*i/n,d,d,d/3)}
-function arc(x,y,w,h,d){for(let i=-w;i<=w;i+=.5)box(x+i,y+h*(1-i*i/w/w),d,d,1)}
-function heart(x,y,z){for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++){let a=i/z,b=-j/z;if((a*a+b*b-1)**3<a*a*b**3)dot(x+i,y+j)}}
-function glyph(x,y,str,s=1){str.split('/').forEach((r,j)=>[...r].forEach((v,i)=>{if(v=='1')box(x+i*s,y+j*s,s,s)}))}
-function select(n){id=(n+15)%15;start=t;old=buf.data.slice();blend=0;boot=false;el('counter').textContent='EXPRESSION '+String(id+1).padStart(2,'0')+' / 15';el('name1').textContent=names[id];el('hint').textContent=notes[id];[...el('grid').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===id));status1()}
-function status1(){el('mode').textContent='● '+(paused?'PAUSED':boot?'BOOT':auto?'PLAY ALL':'LIVE');el('play').textContent=auto?'Stop tour':'Play all →';el('pause').textContent=paused?'Resume':'Pause'}
-function manual(i){auto=paused=false;petBack=-1;select(i)}
-names.forEach((n,i)=>{let b=document.createElement('button');b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+n;b.onclick=()=>manual(i);el('grid').append(b)});
-el('pet').onclick=()=>{if(petBack<0)petBack=id;paused=false;select(1)};
-el('pause').onclick=()=>{paused=!paused;status1()};
-el('play').onclick=()=>{auto=!auto;paused=false;boot=false;petBack=-1;start=t;status1()};
-el('boot').onclick=()=>{manual(0);boot=true;el('name1').textContent='iz09';el('hint').textContent='Starting up…';status1()};
-el('light').oninput=e=>c.style.opacity=e.target.value/100;
-document.onkeydown=e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key.startsWith('Arrow')||e.code=='Space')e.preventDefault();if(e.key=='ArrowRight')manual(id+1);if(e.key=='ArrowLeft')manual(id-1);if(e.code=='Space'&&!e.repeat)el('pet').click()};
-function face(){
-let u=t-start,a=u/1000;
-if(boot){glyph(38,15,'10001111001111001111/00000001001001001001/10000010001001001111/10000100001001000001/10001111001111001111',3);glyph(44,37,'100000000000010000000000/100001010000000011100111/110001010000010010100101/101000110000010011100111/110000010000010010000001/000001100000000010000111');let w=82*Math.min(1,u/1500);box(64,53,86,6,2);box(64,53,84,4,1,0);box(23+w/2,53,w,2);return}
-if(t>nextLook){goal=Math.random()*16-8;nextLook=t+1200+Math.random()*1800}
-look+=(goal-look)*.18;if(t>nextBlink+220)nextBlink=t+2000+Math.random()*3300;
-let blink=1-.94*Math.max(0,1-Math.abs(t-nextBlink-110)/110),b=S(3*a);
-for(let s of [-1,1]){
-let x=64+25*s+(id===0?look:id===11?7:0),y=29+b,w=31,h=34;
-switch(id){
-case 0:h=39;y=32+b;break;
-case 1:arc(x,32,13,-11,6);for(let i=0;i<3;i++)line(x+s*(12+4*i),41,x+s*(14+4*i),37);continue;
-case 2:h=21;y=31;line(x-17,13+6*s,x+17,13-6*s,5);break;
-case 3:h=21;y=30;line(x-14,13-4*s,x+14,13+4*s,3);break;
-case 4:h=9+6*b;y=34;break;
-case 5:h=s<0?39:21;w=s<0?34:24;y=32+4*s+S(a*4+s);if(s>0)arc(x,16,11,-4,3);break;
-case 6:y=26-6*Math.abs(S(7*a+s*.3));h=26;for(let d of [-1,1]){line(x+s*24-4,15,x+s*24+4,15);line(x+s*24,11,x+s*24,19)}break;
-case 7:heart(x,31,14+1.4*S(a*6));continue;
-case 8:y=32+4*s;w=24;h=24+7*s;line(x-12,12+3*s,x+12,12-3*s,3);break;
-case 9:for(let j of [-1,1])line(x-12,31+12*j,x+12,31-12*j,5);continue;
-case 10:arc(x,34+2*b,14,5,4);continue;
-case 11:h=10;y=34;line(x-14,21+3*s,x+14,21-3*s,3);break;
-case 12:w=h=34;box(x,y,w,h,17);box(x,y,19,19,10,0);line(x-9,5,x+9,5);continue;
-case 13:arc(x,27,14,6,5);for(let j=0;j<28;j++)box(x+S(j*.4+a*9),34+j,5,1);continue;
-case 14:for(let j=0;j<10;j++){let q=a*4+j*pi/5;box(x+14*C(q),32+14*S(q),2+j*.52,2+j*.52,4)}continue}
-box(x,y,w,Math.max(3,h*blink),9)}
-if(id===1||id===6)arc(64,46,9,6,3);
-if([2,3,13].includes(id))arc(64,55+(id===13?S(19*a):0),8,-5,3);
-if(id===3){let y=42+(a*17)%26;line(31,y,31,y+4,3);box(31,y+5,5,5,2)}
-if(id===8)glyph(110,8+2*b,'01110/10001/00010/00100/00100/00000/00100',2);
-if(id===9&&u%2700<120)for(let j=0;j<5;j++)box(Math.random()*128,Math.random()*64,23,2);
-if(id===10)for(let i=0;i<2;i++)glyph(97+i*11,24-(a*8+i*11)%22,'111/001/010/100/111',i+1);
-if(id===12){box(64,51,12,14,6);box(64,51,6,8,3,0)}
+
+const [NORMAL,HAPPY,ANGRY,SAD,SLEEPY,CURIOUS,EXCITED,LOVE,CONFUSED,DEAD,SLEEPING,SUSPICIOUS,SHOCKED,CRYING,LOADING,EMOTION_COUNT]=Array.from({length:16},(_,n)=>n);
+const {sin,cos,PI,pow,min,abs:fabs,trunc:I}=Math,SSD1306_WHITE=1;
+const round=x=>Math.sign(x)*Math.round(Math.abs(x)),random=(a,b)=>a+Math.floor(Math.random()*(b-a));
+const map=(x,a,b,c,d)=>c+I((x-a)*(d-c)/(b-a));
+let eyeX=0,eyeY=0,previousEmotion=-1,emotionStart=0;
+function pixel(x,y,v){
+ if(x<0||y<0||x>=128||y>=64)return;
+ let k=(y*128+x)*4;
+ buf.data[k]=buf.data[k+1]=buf.data[k+2]=v?255:0;
+ buf.data[k+3]=255;
 }
-function tick(now){requestAnimationFrame(tick);let dt=Math.min(60,now-prev);if(dt<32)return;prev=now;if(paused)return;t+=dt*Number(el('speed').value);
-if(boot&&t-start>1800)select(0);else if(petBack>=0&&t-start>1800){let n=petBack;petBack=-1;select(n)}else if(auto&&t-start>3000)select(id+1);
-buf.data.fill(0);face();blend=Math.min(1,blend+dt/250);
-if(blend<1&&old){let cut=32*Math.abs(1-2*blend);if(blend<.5)buf.data.set(old);for(let y=0;y<64;y++)if(Math.abs(y-32)>cut)buf.data.fill(0,y*512,(y+1)*512)}
-ctx.putImageData(buf,0,0)}
-select(0);blend=1;requestAnimationFrame(tick);
+const font={'?':[2,1,81,9,6],'!':[0,0,95,0,0],Z:[97,81,73,69,67],z:[68,100,84,76,68],i:[0,68,125,64,0],0:[62,81,73,69,62],9:[6,73,73,41,30],d:[56,68,68,72,127],e:[56,84,84,84,24],s:[72,84,84,84,36],g:[24,164,164,164,124],n:[124,8,4,4,120],b:[127,72,68,68,56],y:[28,160,160,160,124],p:[252,36,36,36,24]};
+const display={
+ setTextColor(){},setTextSize(s){this.s=s},setCursor(x,y){this.x=x;this.y=y},
+ print(text){let s=this.s;for(let ch of text){
+ (font[ch]||[]).forEach((col,i)=>{for(let j=0;j<8;j++)if(col&(1<<j))this.fillRect(this.x+i*s,this.y+j*s,s,s,1)});
+ this.x+=6*s}},
+ fillRect(x,y,w,h,v){for(let j=0;j<h;j++)this.drawFastHLine(x,y+j,w,v)},
+ drawFastHLine(x,y,w,v){for(let i=0;i<w;i++)pixel(I(x)+i,I(y),v)},
+ drawFastVLine(x,y,h,v){for(let i=0;i<h;i++)pixel(I(x),I(y)+i,v)},
+ drawLine(x,y,a,b,v){
+ let dx=Math.abs(a-x),dy=-Math.abs(b-y),err=dx+dy;
+ while(true){pixel(x,y,v);if(x===a&&y===b)break;let e=2*err;
+ if(e>=dy){err+=dy;x+=x<a?1:-1}if(e<=dx){err+=dx;y+=y<b?1:-1}}},
+ fillTriangle(x,y,a,b,c,d,v){for(let j=0;j<=Math.abs(d-y);j++){
+ let l=map(j,0,Math.abs(d-y),x,c),r=map(j,0,Math.abs(d-y),a,c);
+ this.drawFastHLine(l,y+j*Math.sign(d-y),r-l+1,v)}},
+ fillCircle(x,y,r,v){r=I(r);for(let j=-r;j<=r;j++){
+ let w=round(Math.sqrt(r*r-j*j));this.drawFastHLine(x-w,y+j,2*w+1,v)}},
+ drawCircle(x,y,r,v){this.fillCircle(x,y,r,v);this.fillCircle(x,y,r-1,0)},
+ fillRoundRect(x,y,w,h,r,v){r=min(I(r),I(w/2),I(h/2));
+ for(let j=0;j<I(h);j++){let d=Math.max(0,r-j,r-I(h)+1+j),pad=r-round(Math.sqrt(r*r-d*d));
+ this.drawFastHLine(x+pad,y+j,I(w)-2*pad,v)}}
+};
+
+// Ported from firmware/iz09/Emotions.h
+function drawSmile(width = 10,
+                      y = 54) {
+    for (let i = -width; i <= width; i++) {
+        display.fillCircle(
+            64 + i,
+            y - (i * i) / 20,
+            1, 1
+        );
+    }
+}
+function drawFrown(y = 49) {
+    for (let i = -10; i <= 10; i++) {
+        display.fillCircle(
+            64 + i,
+            y + (i * i) / 20,
+            1, 1
+        );
+    }
+}
+function drawHeart(x, y, size) {
+    display.fillCircle(
+        x - size, y, size, 1
+    );
+    display.fillCircle(
+        x + size, y, size, 1
+    );
+    display.fillTriangle(
+        x - 2 * size, y,
+        x + 2 * size, y,
+        x, y + 2 * size,
+        1
+    );
+}
+function drawHappyEyes(x, y) {
+    for (let i = -14; i <= 14; i++) {
+        display.fillCircle(
+            x + i,
+            y + (i * i) / 18,
+            2, 1
+        );
+    }
+}
+function drawSparkle(x, y, size) {
+    display.drawFastHLine(
+        x - size, y,
+        2 * size + 1, 1
+    );
+    display.drawFastVLine(
+        x, y - size,
+        2 * size + 1, 1
+    );
+    display.fillCircle(x, y, 1, 1);
+}
+function drawTear(x, y) {
+    display.fillCircle(x, y, 3, 1);
+    display.fillTriangle(
+        x - 3, y,
+        x + 3, y,
+        x, y - 7,
+        1
+    );
+}
+function animatedEye(x, y,
+                        w, h,
+                        radius = 9) {
+    if (h < 2) h = 2;
+    radius = min(radius, I(h / 2));
+    radius = min(radius, I(w / 2));
+    display.fillRoundRect(
+        x - I(w / 2),
+        y - I(h / 2),
+        w, h,
+        radius, 1
+    );
+}
+// ==========================================
+// MAIN EXPRESSION ENGINE
+// ==========================================
+function drawEmotion(emotion,
+                        now,
+                        eyeHeight) {
+    if (emotion != previousEmotion) {
+        emotionStart = now;
+        previousEmotion = emotion;
+    }
+    let elapsed = now - emotionStart;
+    let t = elapsed / 1000.0;
+    display.setTextColor(SSD1306_WHITE);
+    display.setTextSize(1);
+    switch (emotion) {
+        // ==================================
+        // 01 - NORMAL
+        // ==================================
+        case NORMAL: {
+            let leftH =
+                eyeHeight + round(2 * sin(t * 2));
+            let rightH =
+                eyeHeight + round(2 * sin(t * 2 + 0.4));
+            animatedEye(
+                37 + eyeX,
+                32 + eyeY,
+                34, leftH
+            );
+            animatedEye(
+                91 + eyeX,
+                32 + eyeY,
+                34, rightH
+            );
+            break;
+        }
+        // ==================================
+        // 02 - HAPPY
+        // ==================================
+        case HAPPY: {
+            let b1 = I(6 * fabs(sin(t * 5)));
+            let b2 = I(6 * fabs(sin(t * 5 + 0.4)));
+            drawHappyEyes(37, 23 - b1);
+            drawHappyEyes(91, 23 - b2);
+            drawSmile(
+                11 + round(3 * sin(t * 4)),
+                54 - b1 / 3
+            );
+            let cheek = 4 + round(2 * sin(t * 5));
+            for (let i = 0; i < 3; i++) {
+                display.drawLine(
+                    12 + i * 4, 42,
+                    15 + i * 4,
+                    42 - cheek, 1
+                );
+                display.drawLine(
+                    104 + i * 4, 42,
+                    107 + i * 4,
+                    42 - cheek, 1
+                );
+            }
+            if (elapsed % 2200 < 800) {
+                let s = I(2 + 2 * fabs(sin(t * 7)));
+                drawSparkle(12, 13, s);
+                drawSparkle(116, 13, s);
+            }
+            break;
+        }
+        // ==================================
+        // 03 - ANGRY
+        // ==================================
+        case ANGRY: {
+            let shake = 0;
+            if (elapsed % 1800 < 650) {
+                shake = round(2 * sin(t * 42));
+            }
+            let brow = round(3 * sin(t * 5));
+            let h = I(20 + round(3 * sin(t * 4)));
+            animatedEye(37 + shake, 33, 34, h, 5);
+            animatedEye(91 + shake, 33, 34, h, 5);
+            for (let i = 0; i < 4; i++) {
+                display.drawLine(
+                    17 + shake,
+                    6 + i + brow,
+                    56 + shake,
+                    18 + i, 1
+                );
+                display.drawLine(
+                    72 + shake,
+                    18 + i,
+                    111 + shake,
+                    6 + i + brow, 1
+                );
+            }
+            drawFrown(50 + shake);
+            if ((I(elapsed / 350)) % 2 == 0) {
+                display.drawLine(115, 5, 119, 9, 1);
+                display.drawLine(125, 5, 121, 9, 1);
+                display.drawLine(115, 16, 119, 12, 1);
+                display.drawLine(125, 16, 121, 12, 1);
+            }
+            break;
+        }
+        // ==================================
+        // 04 - SAD
+        // ==================================
+        case SAD: {
+            let droop = round(3 * sin(t * 2));
+            let h = I(19 + round(3 * sin(t * 2.5)));
+            animatedEye(37, 31 + droop, 34, h, 7);
+            animatedEye(91, 31 + droop, 34, h, 7);
+            for (let i = 0; i < 3; i++) {
+                display.drawLine(
+                    20, 16 + i + droop,
+                    54, 6 + i, 1
+                );
+                display.drawLine(
+                    74, 6 + i,
+                    108, 16 + i + droop, 1
+                );
+            }
+            drawFrown(50 + droop / 2);
+            let cycle = elapsed % 3000;
+            if (cycle < 1000) {
+                drawTear(
+                    26,
+                    41 + I(cycle / 32)
+                );
+            }
+            break;
+        }
+        // ==================================
+        // 05 - SLEEPY
+        // ==================================
+        case SLEEPY: {
+            let cycle = elapsed % 4000;
+            let h;
+            if (cycle < 2500) {
+                h = map(cycle, 0, 2500, 30, 4);
+            }
+            else if (cycle < 3200) {
+                h = 4;
+            }
+            else if (cycle < 3400) {
+                h = map(cycle, 3200, 3400, 4, 30);
+            }
+            else {
+                h = 30;
+            }
+            let breath = round(2 * sin(t * 2));
+            animatedEye(37, 30 + breath, 34, h);
+            animatedEye(91, 30 + breath, 34, h);
+            // Yawning
+            if (cycle > 2100 && cycle < 3500) {
+                let p = (cycle - 2100) / 1400.0;
+                let r = I(3 + 5 * sin(p * PI));
+                display.fillCircle(64, 52, r, 1);
+                display.fillCircle(64, 52, r - 2, 0);
+            }
+            break;
+        }
+        // ==================================
+        // 06 - CURIOUS
+        // ==================================
+        case CURIOUS: {
+            let movement = sin(t * 2.5);
+            let leftH = 30 + round(10 * movement);
+            let rightH = 30 - round(10 * movement);
+            let shift = round(5 * sin(t * 1.7));
+            animatedEye(
+                37 + shift,
+                34,
+                34,
+                leftH
+            );
+            animatedEye(
+                91 + shift,
+                34,
+                34,
+                rightH
+            );
+            let browY = 8 + round(3 * sin(t * 4));
+            if (movement > 0) {
+                for (let i = 0; i < 3; i++) {
+                    display.drawLine(
+                        76 + shift,
+                        browY + 5 + i,
+                        105 + shift,
+                        browY + i, 1
+                    );
+                }
+            }
+            else {
+                for (let i = 0; i < 3; i++) {
+                    display.drawLine(
+                        23 + shift,
+                        browY + i,
+                        52 + shift,
+                        browY + 5 + i, 1
+                    );
+                }
+            }
+            break;
+        }
+        // ==================================
+        // 07 - EXCITED
+        // ==================================
+        case EXCITED: {
+            let b1 = I(9 * fabs(sin(t * 8)));
+            let b2 = I(9 * fabs(sin(t * 8 + 0.5)));
+            animatedEye(
+                37, 31 - b1,
+                32, 27 + b1 / 2
+            );
+            animatedEye(
+                91, 31 - b2,
+                32, 27 + b2 / 2
+            );
+            drawSmile(13, 54 - b1 / 3);
+            let s1 = I(2 + 3 * fabs(sin(t * 8)));
+            let s2 = I(2 + 3 * fabs(cos(t * 8)));
+            drawSparkle(10, 12, s1);
+            drawSparkle(118, 12, s2);
+            drawSparkle(12, 48, s2);
+            drawSparkle(116, 48, s1);
+            break;
+        }
+        // ==================================
+        // 08 - LOVE
+        // ==================================
+        case LOVE: {
+            // Double heartbeat
+            let beat = elapsed % 1200;
+            let size = 8;
+            if (beat < 180) {
+                size += I(2 * sin(beat * PI / 180.0));
+            }
+            else if (beat >= 250 && beat < 450) {
+                size += 2 * sin(
+                    (beat - 250) * PI / 200.0
+                );
+            }
+            let floatY = round(2 * sin(t * 3));
+            drawHeart(35, 25 + floatY, size);
+            drawHeart(93, 25 + floatY, size);
+            drawSmile(10, 54);
+            // Floating mini hearts
+            for (let i = 0; i < 3; i++) {
+                let y = I(64 -
+                    ((I(elapsed / 35) + i * 22) % 75));
+                let x;
+                if (i == 0) x = 7;
+                else if (i == 1) x = 120;
+                else x = 64;
+                x += round(2 * sin(t * 3 + i));
+                if (i != 2 || y < 38) {
+                    drawHeart(x, y, 2);
+                }
+            }
+            break;
+        }
+        // ==================================
+        // 09 - CONFUSED
+        // ==================================
+        case CONFUSED: {
+            let tilt = round(7 * sin(t * 3));
+            let shift = round(4 * sin(t * 2));
+            animatedEye(
+                34 + shift,
+                33 + tilt,
+                30,
+                27 - tilt,
+                8
+            );
+            animatedEye(
+                85 + shift,
+                33 - tilt,
+                30,
+                27 + tilt,
+                8
+            );
+            display.setTextSize(2);
+            display.setCursor(
+                111,
+                9 + round(5 * sin(t * 4))
+            );
+            display.print("?");
+            display.setTextSize(1);
+            if ((I(elapsed / 700)) % 2 == 0) {
+                display.setCursor(6, 6);
+                display.print("?");
+            }
+            display.fillRoundRect(
+                58 + shift, 55,
+                12, 3, 1, 1
+            );
+            break;
+        }
+        // ==================================
+        // 10 - DEAD / OFFLINE
+        // ==================================
+        case DEAD: {
+            let twitch = 0;
+            if (elapsed % 2500 < 220) {
+                twitch = random(-3, 4);
+            }
+            for (let i = 0; i < 4; i++) {
+                display.drawLine(
+                    22 + twitch, 15 + i,
+                    50 + twitch, 43 + i, 1
+                );
+                display.drawLine(
+                    50 + twitch, 15 + i,
+                    22 + twitch, 43 + i, 1
+                );
+                display.drawLine(
+                    76 - twitch, 15 + i,
+                    104 - twitch, 43 + i, 1
+                );
+                display.drawLine(
+                    104 - twitch, 15 + i,
+                    76 - twitch, 43 + i, 1
+                );
+            }
+            // Glitch effect
+            if (elapsed % 2500 < 180) {
+                for (let i = 0; i < 7; i++) {
+                    display.drawFastHLine(
+                        random(0, 95),
+                        random(0, 64),
+                        random(5, 32),
+                        random(0, 2)
+                    );
+                }
+            }
+            display.drawFastHLine(54, 54, 20, 1);
+            break;
+        }
+        // ==================================
+        // 11 - SLEEPING
+        // ==================================
+        case SLEEPING: {
+            let breath = round(3 * sin(t * 1.8));
+            for (let i = -15; i <= 15; i++) {
+                let y = I(36 + breath - I((i * i) / 40));
+                display.fillCircle(37 + i, y, 2, 1);
+                display.fillCircle(91 + i, y, 2, 1);
+            }
+            // Floating Zzz
+            for (let i = 0; i < 3; i++) {
+                let y = I(25 -
+                    ((I(elapsed / 130) + i * 10) % 34));
+                let x = I(89 + i * 12);
+                if (y >= 0) {
+                    display.setTextSize(
+                        i == 2 ? 2 : 1
+                    );
+                    display.setCursor(x, y);
+                    display.print(i == 0 ? "z" : "Z");
+                }
+            }
+            display.setTextSize(1);
+            // Breathing mouth
+            let r = I(3 + round(sin(t * 1.8)));
+            display.drawCircle(
+                64, 50 + breath, r, 1
+            );
+            break;
+        }
+        // ==================================
+        // 12 - SUSPICIOUS
+        // ==================================
+        case SUSPICIOUS: {
+            let scan = sin(t * 1.7);
+            let shift = round(11 * scan);
+            let squint =
+                10 + round(4 * sin(t * 3));
+            animatedEye(
+                37 + shift,
+                34,
+                34, squint, 4
+            );
+            animatedEye(
+                91 + shift,
+                34,
+                34, squint, 4
+            );
+            let brow = round(2 * sin(t * 4));
+            for (let i = 0; i < 3; i++) {
+                display.drawLine(
+                    20 + shift,
+                    16 + brow + i,
+                    54 + shift,
+                    23 + i, 1
+                );
+                display.drawLine(
+                    74 + shift,
+                    23 + i,
+                    108 + shift,
+                    16 + brow + i, 1
+                );
+            }
+            break;
+        }
+        // ==================================
+        // 13 - SHOCKED
+        // ==================================
+        case SHOCKED: {
+            let r = I(17);
+            if (elapsed < 400) {
+                let progress = elapsed / 400.0;
+                r = 8 + round(
+                    9 * (1 - pow(1 - progress, 3))
+                );
+            }
+            else {
+                r = 17 + round(2 * sin(t * 5));
+            }
+            let shake = round(2 * sin(t * 32));
+            display.fillCircle(36, 25, r, 1);
+            display.fillCircle(92, 25, r, 1);
+            display.fillCircle(
+                36 + shake, 25,
+                r / 2, 0
+            );
+            display.fillCircle(
+                92 + shake, 25,
+                r / 2, 0
+            );
+            let mouth = 6 + round(2 * sin(t * 5));
+            display.fillCircle(64, 52, mouth, 1);
+            display.fillCircle(
+                64, 52, mouth - 3, 0
+            );
+            // Surprise symbol
+            if ((I(elapsed / 300)) % 2 == 0) {
+                display.setCursor(118, 4);
+                display.print("!");
+            }
+            break;
+        }
+        // ==================================
+        // 14 - CRYING
+        // ==================================
+        case CRYING: {
+            let shake = round(2 * sin(t * 25));
+            drawHappyEyes(37 + shake, 17);
+            drawHappyEyes(91 + shake, 17);
+            // Continuous tears
+            for (let i = 0; i < 3; i++) {
+                let y1 = 32 +
+                    ((I(elapsed / 18) + i * 15) % 45);
+                let y2 = 32 +
+                    ((I(elapsed / 21) + i * 15) % 45);
+                drawTear(26 + shake, y1);
+                drawTear(102 + shake, y2);
+            }
+            // Trembling mouth
+            let mouthH = 5 + round(3 * sin(t * 9));
+            display.fillRoundRect(
+                53 + shake,
+                47,
+                22, mouthH + 5,
+                4, 1
+            );
+            display.fillRoundRect(
+                56 + shake,
+                49,
+                16, mouthH,
+                3, 0
+            );
+            break;
+        }
+        // ==================================
+        // 15 - LOADING
+        // ==================================
+        case LOADING: {
+            let orbit = 14 + round(2 * sin(t * 3));
+            for (let i = 0; i < 8; i++) {
+                let angle =
+                    t * 5 + i * PI / 4;
+                let x = I(round(orbit * cos(angle)));
+                let y = I(round(orbit * sin(angle)));
+                let r = I(1 + i / 3);
+                display.fillCircle(
+                    37 + x,
+                    29 + y,
+                    r, 1
+                );
+                display.fillCircle(
+                    91 + x,
+                    29 + y,
+                    r, 1
+                );
+            }
+            // Animated loading dots
+            let dots = (I(elapsed / 300)) % 4;
+            for (let i = 0; i < dots; i++) {
+                display.fillCircle(
+                    56 + i * 8,
+                    55,
+                    2, 1
+                );
+            }
+            break;
+        }
+        default:
+            drawEyes(eyeHeight);
+            break;
+    }
+    display.setTextSize(1);
+}
+let now=0,mode='Auto',current=0,target=0,transition=-Infinity,boot=0,paused=false;
+let last=0,next=5000,stage=0,blink=2500,move=1500,gx=0,gy=0;
+const stages=['Active','Exploring','Bored','Attention','Tired','Asleep'];
+const choices=[[[70,NORMAL],[90,HAPPY],[100,EXCITED]],[[45,CURIOUS],[75,NORMAL],[100,CONFUSED]],[[40,SUSPICIOUS],[75,SAD],[100,NORMAL]],[[60,SAD],[85,CONFUSED],[100,CRYING]],[[80,SLEEPY],[100,NORMAL]],[[100,SLEEPING]]];
+const buttons=names.map((name,i)=>{
+ let b=document.createElement('button');
+ b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+name;
+ b.onclick=()=>choose(i);el('grid').appendChild(b);return b;
+});
+let label='';
+function status(){
+ let state=boot!==null?'Boot':mode==='Auto'?stages[stage]:mode;
+ let key=[state,current,paused,mode].join('/');
+ if(key===label)return;label=key;
+ el('mode').textContent=paused?'PAUSED':mode==='Auto'?'AUTO / '+state.toUpperCase():state.toUpperCase();
+ el('counter').textContent='EXPRESSION '+String(current+1).padStart(2,'0')+' / 15';
+ el('name1').textContent=names[current];el('hint').textContent=notes[current];
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+ el('pause').textContent=paused?'Resume':'Pause';
+ el('toggle').textContent=mode==='Auto'?'Switch to manual':'Return to auto';
+ el('play').textContent=mode==='Tour'?'Stop tour':'Play all';
+ el('help').textContent=(mode==='Manual'?'PET once for next, twice for previous.':'PET once for a smile, twice for hearts.')+' Hold 1.5s to switch modes.';
+}
+function change(i){target=(i+15)%15;transition=now}
+function choose(i,m='Manual'){
+ clearTimeout(single);single=null;mode=m;paused=false;boot=null;stage=0;last=now;next=now+(m==='Tour'?3400:5000);change(i);status();
+}
+function toggle(){choose(0,mode==='Auto'?'Manual':'Auto')}
+function pet(double){mode==='Manual'?choose(target+(double?-1:1)):choose(double?LOVE:HAPPY,'Auto')}
+let single,hold,pressed=false;
+function down(){if(pressed)return;pressed=true;clearTimeout(single);
+ hold=setTimeout(()=>{pressed=false;single=null;toggle()},1500)}
+function up(){if(!pressed)return;pressed=false;clearTimeout(hold);
+ if(single){single=null;pet(true)}else single=setTimeout(()=>{single=null;pet(false)},300)}
+function cancel(){clearTimeout(hold);clearTimeout(single);pressed=false;single=null}
+const key=el('pet');
+key.onpointerdown=e=>{if(e.isPrimary&&e.button===0){key.setPointerCapture(e.pointerId);down()}};
+key.onpointerup=e=>{if(e.isPrimary)up()};key.onpointercancel=cancel;key.oncontextmenu=e=>e.preventDefault();
+key.onclick=e=>{if(!e.detail){down();up()}};
+window.onblur=cancel;
+window.onkeydown=e=>{
+ if(e.target.matches('select,input'))return;
+ if(e.code==='Space'&&(!e.target.matches('button')||e.target===key)){e.preventDefault();if(!e.repeat)down()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')choose(target+(e.key==='ArrowLeft'?-1:1));
+};
+window.onkeyup=e=>{if(e.code==='Space'&&pressed){e.preventDefault();up()}};
+el('play').onclick=()=>mode==='Tour'?choose(current):choose(0,'Tour');
+el('toggle').onclick=toggle;
+el('pause').onclick=()=>{paused=!paused;status()};
+el('light').oninput=e=>c.style.opacity=e.target.value/100;
+el('boot').onclick=()=>{cancel();choose(0,'Auto');boot=now;current=0;transition=-Infinity;previousEmotion=-1;eyeX=eyeY=gx=gy=0};
+function cover(n){display.fillRect(0,0,128,n,0);display.fillRect(0,64-n,128,n,0)}
+function startup(t){
+ if(t<320){let i=I(t/20)*4;display.fillRect(64-i,31,2*i+1,2,1);return}
+ if(t<2319){
+ let glitch=t<570;display.setTextSize(3);display.setCursor(28+(glitch?random(-4,5):0),14+(glitch?random(-2,3):0));display.print('iz09');
+ if(glitch){for(let i=0;i<4;i++)display.drawFastHLine(random(0,90),random(8,42),random(5,35),random(0,2))}
+ else if(t<1415){for(let j=0;j<12;j++){display.fillRect(17+j*8,47,6,5,1);if(j>=I((t-570)/65))display.fillRect(18+j*8,48,4,3,0)}}
+ else{display.setTextSize(1);display.setCursor(16,46);display.print('designed by ip09');if(t>=2115)cover(2*I((t-2115)/12))}
+ }else{
+ let h=t<2739?I(40-37*pow(1-I((t-2319)/20)/20,3)):4+4*Math.max(0,Math.abs(I((t-2739)/8)-9.5)-.5);
+ for(let x of [37,91])animatedEye(x,32,34,h)}
+}
+function render(){
+ buf.data.fill(0);
+ if(boot!==null){
+ if(now-boot<2899){startup(now-boot);return}
+ boot=null;last=now;next=now+5000;blink=now+2500;move=now+1500;
+ }
+ if(now-transition>=340){
+ if(mode==='Tour'&&now>=next)choose(current+1,'Tour');
+ if(mode==='Auto'){
+ let s=[15000,30000,45000,60000,90000].filter(n=>now-last>=n).length;
+ if(stage!==s||now>=next){
+ stage=s;let n=random(0,100),i=choices[s].find(([limit])=>n<limit)[1];
+ if(i!==target)change(i);next=now+random(4000,8001);
+ }}}
+ let dt=now-transition;
+ if(dt>=150)current=target;
+ let h=40;
+ if(current===NORMAL&&dt>=340){
+ if(now>=move){gx=random(-13,14);gy=random(-6,7);move=now+random(1000,3500)}
+ eyeX+=Math.sign(gx-eyeX);eyeY+=Math.sign(gy-eyeY);
+ let u=now-blink;if(u>=200)blink=now+random(2000,6000);else if(u>=0)h=u<100?map(u,0,100,40,3):map(u,100,200,3,40);
+ }else blink=now+2500;
+ drawEmotion(current,now,h);
+ if(dt<340){cover(I(32*pow(dt<150?dt/150:dt<220?1:(340-dt)/120,2)));
+ if(dt>=150&&dt<220)for(let x of [20,74])display.fillRoundRect(x,30,34,4,2,1)}
+}
+let prev=0,acc=0;
+function frame(stamp){
+ if(!paused)acc+=min(100,stamp-prev)*Number(el('speed').value);
+ prev=stamp;
+ while(acc>=33){now+=33;acc-=33;render()}
+ status();ctx.putImageData(buf,0,0);requestAnimationFrame(frame)
+}
+frame(0);
+
+
 </script></html>
