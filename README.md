@@ -6,7 +6,19 @@
 
 Pronounced *i-jee* · Built by [ip09](https://github.com/ipranjal09)
 
-[Download the simulator](simulator/iz09.html) · [Wire the board](hardware/WIRING.md) · [Explore the firmware](firmware/iz09/)
+<p align="center">
+  <a href="https://ipranjal09.github.io/iz09/simulator/iz09.html">
+    <img src="https://img.shields.io/badge/▶_TRY_IZ09_LIVE-FF692A?style=for-the-badge&logoColor=white" alt="Try iz09 Live" height="42">
+  </a>
+</p>
+
+<p align="center">
+  Experience iz09 directly in your browser.
+  <br>
+  No hardware. No installation. Just personality.
+</p>
+
+[Wire the board](hardware/WIRING.md) · [Explore the firmware](firmware/iz09/)
 
 </div>
 
