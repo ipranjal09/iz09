@@ -1,0 +1,13 @@
+build/
+.pio/
+.vscode/
+*.bin
+*.elf
+*.map
+*.FCStd[0-9]*
+*.FCBak
+.env
+secrets.h
+arduino_secrets.h
+Thumbs.db
+.DS_Store
